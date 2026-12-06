@@ -13,7 +13,7 @@ engine.
 
 import pandas as pd
 
-from momentum_quality import classify_momentum_quality
+from momentum_quality import classify_momentum_quality, _validate_price_domain
 
 # 20/50-day is a more standard trend-following pairing than 5/20. The
 # original 5/20 combo reacted to nearly every short-term wiggle, generating
@@ -65,6 +65,8 @@ def momentum_signals(prices: pd.DataFrame, timestamp) -> list:
     if timestamp not in prices.index:
         raise ValueError("timestamp must identify an observed price bar")
     history = prices.loc[:timestamp]
+    for ticker in history.columns:
+        _validate_price_domain(history[ticker])
     if len(history) < LONG_WINDOW + 1:
         return signals
 
