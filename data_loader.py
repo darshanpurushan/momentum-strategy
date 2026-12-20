@@ -45,21 +45,26 @@ def load_prices(tickers, start=None, end=None, period=None, interval="1d") -> pd
         if isinstance(raw.columns, pd.MultiIndex):
             # Recent download layouts retain a ticker level even for one
             # symbol. Remove the price-field level before strategy use.
-            prices = raw["Close"].reindex(columns=tickers)
-            prices.columns.name = None
+            closes = raw["Close"]
+            symbol = tickers[0]
+            key = symbol if symbol in closes.columns else symbol.upper()
+            prices = closes.reindex(columns=[key])
+            prices.columns = tickers
         else:
             prices = raw[["Close"]].rename(columns={"Close": tickers[0]})
     else:
         raw = yf.download(tickers, group_by="ticker", **kwargs)
         if raw.empty:
             return pd.DataFrame(index=raw.index[:0], columns=tickers, dtype=float)
-        available = [t for t in tickers if t in raw.columns.get_level_values(0)]
+        symbols = raw.columns.get_level_values(0)
+        available = {t: t if t in symbols else t.upper() for t in tickers
+                     if t in symbols or t.upper() in symbols}
         missing = sorted(set(tickers) - set(available))
         if missing:
             print(f"Warning: no data returned for {missing}")
         if not available:
             return pd.DataFrame(index=raw.index[:0], columns=tickers, dtype=float)
-        prices = pd.concat({t: raw[t]["Close"] for t in available}, axis=1)
+        prices = pd.concat({t: raw[key]["Close"] for t, key in available.items()}, axis=1)
 
     prices = prices.dropna(how="all")
     return prices
