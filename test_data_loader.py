@@ -7,6 +7,18 @@ from data_loader import load_prices
 
 
 class PriceShapeTests(unittest.TestCase):
+    def test_uppercase_provider_symbols_preserve_requested_labels(self):
+        for requested, columns, values in [
+            (["aapl"], [("Close", "AAPL")], [100.]),
+            (["msFt", "aapl"], [("AAPL", "Close"), ("MSFT", "Close")], [200., 100.]),
+        ]:
+            raw = pd.DataFrame([[100., 200.][:len(columns)]],
+                               columns=pd.MultiIndex.from_tuples(columns))
+            with self.subTest(requested=requested), patch("data_loader.yf.download", return_value=raw):
+                prices = load_prices(requested, period="1y")
+                self.assertEqual(prices.columns.tolist(), requested)
+                self.assertEqual(prices.values.tolist(), [values])
+
     def test_single_ticker_multiindex_download_returns_flat_ticker_columns(self):
         dates = pd.date_range("2025-01-01", periods=2)
         raw = pd.DataFrame([[100., 99.], [101., 100.]], index=dates,
