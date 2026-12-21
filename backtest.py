@@ -51,7 +51,15 @@ def run_backtest(prices: pd.DataFrame, start_index: int = 21) -> dict:
             or not 0 <= start_index < len(prices)):
         raise ValueError("start_index must identify an existing price row")
     try:
-        valid_prices = np.isfinite(prices.to_numpy()).all() and (prices > 0).all().all()
+        # Mixed nullable numeric columns can produce an object array together.
+        valid_prices = all(
+            (pd.api.types.is_integer_dtype(column.dtype)
+             or pd.api.types.is_float_dtype(column.dtype))
+            and not column.isna().any()
+            and np.isfinite(column).all()
+            and (column > 0).all()
+            for _, column in prices.items()
+        )
     except (TypeError, ValueError):
         valid_prices = False
     if not valid_prices:
