@@ -150,7 +150,7 @@ def _performance_metrics(equity_curve: pd.Series) -> dict:
     return {
         "total_return": round(total_return, 4),
         "cagr": round(cagr, 4) if not np.isnan(cagr) else None,
-        "annual_vol": round(vol, 4),
+        "annual_vol": round(vol, 4) if np.isfinite(vol) else None,
         "sharpe": round(sharpe, 4) if not np.isnan(sharpe) else None,
         "max_drawdown": round(max_drawdown, 4),
     }
@@ -167,4 +167,3 @@ if __name__ == "__main__":
     print("Strategy metrics:  ", result["metrics"]["strategy"])
     print("Benchmark metrics: ", result["metrics"]["benchmark"])
     print(f"Total trades: {len(result['trades'])}")
-
