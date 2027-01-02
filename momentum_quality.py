@@ -26,6 +26,25 @@ DEFAULT_WINDOWS = {
 }
 
 
+def _validated_windows(windows):
+    if windows is None:
+        return DEFAULT_WINDOWS
+    result = {}
+    for label, days in windows.items():
+        if isinstance(days, bool) or not isinstance(days, (int, np.integer)) or days <= 0:
+            raise ValueError(f"Lookback {label!r} must be a positive integer")
+        result[label] = int(days)
+    return result
+
+
+def _ticker_prices(prices, ticker):
+    series = prices[ticker]
+    if isinstance(series, pd.DataFrame):
+        raise ValueError(f"Multiple price columns for {ticker!r}")
+    _validate_price_domain(series)
+    return series
+
+
 def _validate_price_domain(series):
     observed = series.dropna()
     try:
@@ -47,14 +66,12 @@ def classify_momentum_quality(
     Compute momentum + quality classification for one ticker across multiple
     rolling lookback windows, as of the LAST date in `prices`.
     """
-    if windows is None:
-        windows = DEFAULT_WINDOWS
+    windows = _validated_windows(windows)
 
     if ticker not in prices.columns:
         raise ValueError(f"'{ticker}' not found in prices columns")
 
-    series = prices[ticker]
-    _validate_price_domain(series)
+    series = _ticker_prices(prices, ticker)
     daily_returns = series.pct_change(fill_method=None)
 
     rows = {}
@@ -117,14 +134,12 @@ def rolling_momentum_quality(
     Full time-series version of classify_momentum_quality: computes momentum
     and quality classification for EVERY date, for each rolling window.
     """
-    if windows is None:
-        windows = DEFAULT_WINDOWS
+    windows = _validated_windows(windows)
 
     if ticker not in prices.columns:
         raise ValueError(f"'{ticker}' not found in prices columns")
 
-    series = prices[ticker]
-    _validate_price_domain(series)
+    series = _ticker_prices(prices, ticker)
     daily_returns = series.pct_change(fill_method=None)
     is_positive_day = (daily_returns > 0).astype(float)
 
