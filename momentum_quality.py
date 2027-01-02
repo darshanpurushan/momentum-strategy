@@ -37,6 +37,14 @@ def _validated_windows(windows):
     return result
 
 
+def _ticker_prices(prices, ticker):
+    series = prices[ticker]
+    if isinstance(series, pd.DataFrame):
+        raise ValueError(f"Multiple price columns for {ticker!r}")
+    _validate_price_domain(series)
+    return series
+
+
 def _validate_price_domain(series):
     observed = series.dropna()
     try:
@@ -63,8 +71,7 @@ def classify_momentum_quality(
     if ticker not in prices.columns:
         raise ValueError(f"'{ticker}' not found in prices columns")
 
-    series = prices[ticker]
-    _validate_price_domain(series)
+    series = _ticker_prices(prices, ticker)
     daily_returns = series.pct_change(fill_method=None)
 
     rows = {}
@@ -132,8 +139,7 @@ def rolling_momentum_quality(
     if ticker not in prices.columns:
         raise ValueError(f"'{ticker}' not found in prices columns")
 
-    series = prices[ticker]
-    _validate_price_domain(series)
+    series = _ticker_prices(prices, ticker)
     daily_returns = series.pct_change(fill_method=None)
     is_positive_day = (daily_returns > 0).astype(float)
 
